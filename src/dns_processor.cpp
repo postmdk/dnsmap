@@ -15,7 +15,8 @@ void process_packet(uint8_t*& out_buf, size_t& out_len, uint8_t* in_buf, size_t 
         ldns_rr *q = ldns_rr_list_rr(questions, 0);
         ldns_rr_type type = ldns_rr_get_type(q);
 
-        // Block IPv6 (AAAA) and HTTPS (SVCB) to force IPv4 usage
+/*       
+	 // Block IPv6 (AAAA) and HTTPS (SVCB) to force IPv4 usage
         if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
             if (debug) {
                 syslog(LOG_DEBUG, "[ DEBUG ]: Blocking query type: %d", type);
@@ -26,7 +27,45 @@ void process_packet(uint8_t*& out_buf, size_t& out_len, uint8_t* in_buf, size_t 
             ldns_pkt_free(pkt);
             return;
         }
+*/
+/*
+if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
+    ldns_pkt_set_qr(pkt, true);
+    ldns_pkt_set_rcode(pkt, LDNS_RCODE_NOERROR);
 
+    ldns_rr_list* empty = ldns_rr_list_new();
+    ldns_pkt_set_answer(pkt, empty);
+
+    ldns_pkt_set_ancount(pkt, 0);
+    ldns_pkt_set_nscount(pkt, 0);
+    ldns_pkt_set_arcount(pkt, 0);
+
+    ldns_pkt2wire(&out_buf, pkt, &out_len);
+    ldns_pkt_free(pkt);
+    return;
+}
+*/
+	// Block IPv6 (AAAA) and HTTPS (SVCB) to force IPv4 usage
+	if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS || type == LDNS_RR_TYPE_SVCB) {
+
+	 if (debug) {
+          syslog(LOG_DEBUG, "[ DEBUG ]: Blocking query type: %d", type);
+         }
+
+         ldns_pkt_set_qr(pkt, true);
+         ldns_pkt_set_rcode(pkt, LDNS_RCODE_NOERROR);
+
+         ldns_rr_list *empty = ldns_rr_list_new();
+         ldns_pkt_set_answer(pkt, empty);
+
+         ldns_pkt_set_ancount(pkt, 0);
+         ldns_pkt_set_nscount(pkt, 0);
+         ldns_pkt_set_arcount(pkt, 0);
+
+         ldns_pkt2wire(&out_buf, pkt, &out_len);
+         ldns_pkt_free(pkt);
+         return;
+        }
         if (type == LDNS_RR_TYPE_A) {
             char* qname = ldns_rdf2str(ldns_rr_owner(q));
             ldns_rr_list *answers = ldns_pkt_answer(pkt);
