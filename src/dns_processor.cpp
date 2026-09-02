@@ -15,56 +15,25 @@ void process_packet(uint8_t*& out_buf, size_t& out_len, uint8_t* in_buf, size_t 
         ldns_rr *q = ldns_rr_list_rr(questions, 0);
         ldns_rr_type type = ldns_rr_get_type(q);
 
-/*       
-	 // Block IPv6 (AAAA) and HTTPS (SVCB) to force IPv4 usage
-        if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
-            if (debug) {
-                syslog(LOG_DEBUG, "[ DEBUG ]: Blocking query type: %d", type);
-            }
-            ldns_pkt_set_qr(pkt, true); // Mark as answer
-            ldns_pkt_set_ancount(pkt, 0); // without entries in the Answer section
-            ldns_pkt2wire(&out_buf, pkt, &out_len);
-            ldns_pkt_free(pkt);
-            return;
-        }
-*/
-/*
-if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
-    ldns_pkt_set_qr(pkt, true);
-    ldns_pkt_set_rcode(pkt, LDNS_RCODE_NOERROR);
-
-    ldns_rr_list* empty = ldns_rr_list_new();
-    ldns_pkt_set_answer(pkt, empty);
-
-    ldns_pkt_set_ancount(pkt, 0);
-    ldns_pkt_set_nscount(pkt, 0);
-    ldns_pkt_set_arcount(pkt, 0);
-
-    ldns_pkt2wire(&out_buf, pkt, &out_len);
-    ldns_pkt_free(pkt);
-    return;
-}
-*/
 	// Block IPv6 (AAAA) and HTTPS (SVCB) to force IPv4 usage
 	if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS || type == LDNS_RR_TYPE_SVCB) {
 
 	 if (debug) {
           syslog(LOG_DEBUG, "[ DEBUG ]: Blocking query type: %d", type);
          }
+          ldns_pkt_set_qr(pkt, true);
+          ldns_pkt_set_rcode(pkt, LDNS_RCODE_NOERROR);
 
-         ldns_pkt_set_qr(pkt, true);
-         ldns_pkt_set_rcode(pkt, LDNS_RCODE_NOERROR);
+          ldns_rr_list *empty = ldns_rr_list_new();
+          ldns_pkt_set_answer(pkt, empty);
 
-         ldns_rr_list *empty = ldns_rr_list_new();
-         ldns_pkt_set_answer(pkt, empty);
+          ldns_pkt_set_ancount(pkt, 0);
+          ldns_pkt_set_nscount(pkt, 0);
+          ldns_pkt_set_arcount(pkt, 0);
 
-         ldns_pkt_set_ancount(pkt, 0);
-         ldns_pkt_set_nscount(pkt, 0);
-         ldns_pkt_set_arcount(pkt, 0);
-
-         ldns_pkt2wire(&out_buf, pkt, &out_len);
-         ldns_pkt_free(pkt);
-         return;
+          ldns_pkt2wire(&out_buf, pkt, &out_len);
+          ldns_pkt_free(pkt);
+          return;
         }
         if (type == LDNS_RR_TYPE_A) {
             char* qname = ldns_rdf2str(ldns_rr_owner(q));
@@ -73,10 +42,10 @@ if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
             if (answers) {
                 for (size_t i = 0; i < ldns_rr_list_rr_count(answers); i++) {
                     ldns_rr *rr = ldns_rr_list_rr(answers, i);
-                    
+
                     if (ldns_rr_get_type(rr) == LDNS_RR_TYPE_A) {
                         ldns_rdf *data = ldns_rr_a_address(rr);
-                        
+
                         // Safely extract IP address
                         if (ldns_rdf_size(data) == 4) {
                             uint32_t real_ip;
@@ -89,7 +58,7 @@ if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
                             if (fake_ip) {
                                 struct in_addr f_addr;
                                 f_addr.s_addr = htonl(fake_ip);
-                                
+
                                 if (debug) {
                                     syslog(LOG_DEBUG, "[  MAP  ]: %s -> %s (API)", qname, inet_ntoa(f_addr));
                                 }
@@ -100,7 +69,6 @@ if (type == LDNS_RR_TYPE_AAAA || type == LDNS_RR_TYPE_HTTPS) {
 
                                 // Let's release the old RDF and install the new one
                                 ldns_rdf_deep_free(ldns_rr_set_rdf(rr, new_rdf, 0));
-                                
                                 // Reduce the TTL so that the mapping is not cached for too long
                                 ldns_rr_set_ttl(rr, 60); 
                             }
