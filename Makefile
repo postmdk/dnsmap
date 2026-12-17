@@ -1,8 +1,8 @@
 CXX = g++
 CXXFLAGS = -std=c++17 -O2 -Wall -Wextra -pthread
 # add libnftables в LDFLAGS
-LDFLAGS = -lldns -lnftables
-VERSION = 1.1.3
+LDFLAGS = -lnftables
+VERSION = 2.2.3
 CXXFLAGS += -DVERSION=\"$(VERSION)\"
 
 # Dirs
