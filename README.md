@@ -32,11 +32,11 @@ chain PREROUTING {
 
 In Debian/Ubuntu installing develop dependencies for build
 ```bash
-sudo apt install libldns-dev libnftables-dev
+sudo apt install libnftables-dev
 ```
 In Debian/Ubuntu installing dependencies for work
 ```bash 
-sudo apt install libldns3 libnftables1
+sudo apt install libnftables1
 ```
 ## Build
 ```bash
